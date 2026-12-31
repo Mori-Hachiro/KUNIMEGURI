@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}
 header{padding:26px 20px 18px;max-width:900px;margin:auto}h1{font-family:serif;letter-spacing:.12em;font-size:30px;margin:0}header p{margin:7px 0 0;color:var(--muted);font-size:13px}
 main{max-width:900px;margin:auto;padding:0 16px 40px}.summary{display:flex;align-items:center;justify-content:space-between;background:var(--card);padding:16px 18px;border:1px solid var(--line);border-radius:16px;margin-bottom:16px}.summary strong{font-size:24px;color:var(--green)}.summary span{font-size:13px;color:var(--muted)}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}.panel h2{font-size:16px;margin:0 0 12px}.map-frame{border-radius:12px;overflow:hidden;background:#fff;border:1px solid var(--line)}.map-frame img{display:block;width:100%;height:auto}.map-credit{font-size:10px;color:var(--muted);margin:8px 2px 0;line-height:1.6}.search{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:16px;margin-bottom:13px}.region{margin:16px 0 8px;font-size:14px;color:var(--green);font-weight:700}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.province{border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 8px;text-align:center;color:var(--ink);font-size:13px;cursor:pointer}.province.visited{background:#dcebe2;border-color:#9abca8;color:#24583e;font-weight:700}.province:focus-visible{outline:3px solid #9abca8;outline-offset:2px}.hint{font-size:12px;color:var(--muted);margin:10px 0 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}.panel h2{font-size:16px;margin:0 0 12px}.map-frame{border-radius:12px;overflow:hidden;background:#f3f5ef;border:1px solid var(--line)}#oldmap{width:100%;height: min(68vh,560px);min-height:360px;background:#eef1e9}.map-credit{font-size:10px;color:var(--muted);margin:8px 2px 0;line-height:1.6}.map-status{font-size:12px;color:var(--muted);margin:8px 0 0}.search{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:16px;margin-bottom:13px}.region{margin:16px 0 8px;font-size:14px;color:var(--green);font-weight:700}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.province{border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 8px;text-align:center;color:var(--ink);font-size:13px;cursor:pointer}.province.visited{background:#dcebe2;border-color:#9abca8;color:#24583e;font-weight:700}.province:focus-visible{outline:3px solid #9abca8;outline-offset:2px}.hint{font-size:12px;color:var(--muted);margin:10px 0 0}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}
 </style>
 </head>
@@ -18,9 +18,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}
 <header><h1>國めぐり</h1><p>日本の旧国をめぐり、旅の記録を残そう。</p></header>
 <main>
 <section class="summary"><div><strong id="count">0</strong><span> / 68か国 訪問済み</span></div><span>タップして訪問を記録</span></section>
-<section class="panel"><h2>日本地図</h2><div class="map-frame"><img src="https://app.freemap.jp/api/download.php?b=japan&amp;f=2.png&amp;s=oldmap01&amp;v=202410" alt="令制国時代の旧国名日本地図・境界線入り" loading="lazy"></div><p class="map-credit">地図：freemap.jp「令制国時代の旧国名日本地図」（明治2年・1869年）</p><p class="hint">地図は境界を確認するための表示です。訪問の記録・色分けは下の旧国一覧から行えます。</p></section>
+<section class="panel"><h2>日本地図</h2><div class="map-frame"><div id="oldmap" role="img" aria-label="旧国ごとの境界地図"></div></div><p id="map-status" class="map-status">旧国の地図を読み込んでいます…</p><p class="map-credit">地図データ：ArcGIS「old_boundary／令制国の地図」。旧国の境界データを利用しています。</p><p class="hint">地図上の国をタップすると訪問記録を切り替えられます。下の一覧とも連動します。</p></section>
 <section class="panel"><h2>旧国の訪問記録</h2><input id="search" class="search" type="search" placeholder="旧国名を検索…" aria-label="旧国名を検索"><div id="provinces"></div><p class="hint">訪問した国をタップすると色が変わります。記録はこの端末のブラウザに保存されます。</p></section>
 </main><footer>國めぐり · 訪問記録はこの端末内に保存</footer>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 const groups=[
 ["畿内",["山城","大和","河内","和泉","摂津"]],
@@ -35,7 +37,39 @@ const groups=[
 ];
 const key="kunimeguri-visited-v1";let visited=new Set(JSON.parse(localStorage.getItem(key)||"[]"));
 const root=document.getElementById("provinces"),search=document.getElementById("search");
-function render(){root.innerHTML="";const q=search.value.trim();for(const [region,names] of groups){const matches=names.filter(n=>n.includes(q));if(!matches.length)continue;const h=document.createElement("div");h.className="region";h.textContent=region;root.append(h);const grid=document.createElement("div");grid.className="grid";for(const name of matches){const b=document.createElement("button");b.className="province"+(visited.has(name)?" visited":"");b.textContent=(visited.has(name)?"✓ ":"")+name;b.setAttribute("aria-pressed",String(visited.has(name)));b.onclick=()=>{visited.has(name)?visited.delete(name):visited.add(name);localStorage.setItem(key,JSON.stringify([...visited]));render()};grid.append(b)}root.append(grid)}document.getElementById("count").textContent=visited.size}
+function toggleVisited(name){if(visited.has(name))visited.delete(name);else visited.add(name);localStorage.setItem(key,JSON.stringify([...visited]));render();if(window.oldMapLayer)window.oldMapLayer.setStyle(featureStyle)}
+function featureStyle(feature){const name=feature.properties?.["国名"];const done=visited.has(name);return {color:"#718078",weight:1.15,opacity:.9,fillColor:done?"#6eaa86":"#e9e5d8",fillOpacity:done?.88:.78}}
+function render(){root.innerHTML="";const q=search.value.trim();for(const [region,names] of groups){const matches=names.filter(n=>n.includes(q));if(!matches.length)continue;const h=document.createElement("div");h.className="region";h.textContent=region;root.append(h);const grid=document.createElement("div");grid.className="grid";for(const name of matches){const b=document.createElement("button");b.className="province"+(visited.has(name)?" visited":"");b.textContent=(visited.has(name)?"✓ ":"")+name;b.setAttribute("aria-pressed",String(visited.has(name)));b.onclick=()=>toggleVisited(name);grid.append(b)}root.append(grid)}document.getElementById("count").textContent=visited.size}
 search.addEventListener("input",render);render();
+
+async function initOldMap(){
+ const status=document.getElementById("map-status");
+ if(!window.L){status.textContent="地図ライブラリを読み込めませんでした。下の一覧から記録できます。";return}
+ const map=L.map("oldmap",{scrollWheelZoom:false,zoomControl:true,preferCanvas:true});
+ window.oldMap=map;
+ const query="https://services.arcgis.com/wlVTGRSYTzAbjjiC/arcgis/rest/services/old_boundary/FeatureServer/0/query?where=1%3D1&outFields=%E5%9B%BD%E5%90%8D&returnGeometry=true&outSR=4326&f=geojson";
+ try{
+  const response=await fetch(query);
+  if(!response.ok)throw new Error("map data request failed");
+  const data=await response.json();
+  if(!data.features||!data.features.length)throw new Error("no map features");
+  window.oldMapLayer=L.geoJSON(data,{
+   style:featureStyle,
+   onEachFeature:(feature,layer)=>{
+    const name=feature.properties?.["国名"];
+    if(name){
+     layer.bindTooltip(name,{sticky:true,direction:"auto"});
+     layer.on("click",()=>toggleVisited(name));
+    }
+   }
+  }).addTo(map);
+  map.fitBounds(window.oldMapLayer.getBounds(),{padding:[12,12]});
+  status.textContent="地図をタップして訪問を記録できます。";
+ }catch(error){
+  status.textContent="地図データを読み込めませんでした。通信環境を確認するか、下の一覧から記録してください。";
+  map.setView([36.2,138.2],4);
+ }
+}
+initOldMap();
 </script>
 </body></html>
