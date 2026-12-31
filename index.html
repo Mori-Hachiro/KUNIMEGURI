@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}
 header{padding:26px 20px 18px;max-width:900px;margin:auto}h1{font-family:serif;letter-spacing:.12em;font-size:30px;margin:0}header p{margin:7px 0 0;color:var(--muted);font-size:13px}
 main{max-width:900px;margin:auto;padding:0 16px 40px}.summary{display:flex;align-items:center;justify-content:space-between;background:var(--card);padding:16px 18px;border:1px solid var(--line);border-radius:16px;margin-bottom:16px}.summary strong{font-size:24px;color:var(--green)}.summary span{font-size:13px;color:var(--muted)}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}.panel h2{font-size:16px;margin:0 0 12px}.map-frame{border-radius:12px;overflow:hidden;background:#f3f5ef;border:1px solid var(--line)}#oldmap{width:100%;height: min(68vh,560px);min-height:360px;background:#eef1e9}.map-credit{font-size:10px;color:var(--muted);margin:8px 2px 0;line-height:1.6}.map-status{font-size:12px;color:var(--muted);margin:8px 0 0}.search{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:16px;margin-bottom:13px}.region{margin:16px 0 8px;font-size:14px;color:var(--green);font-weight:700}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.province{border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 8px;text-align:center;color:var(--ink);font-size:13px;cursor:pointer}.province.visited{background:#dcebe2;border-color:#9abca8;color:#24583e;font-weight:700}.province:focus-visible{outline:3px solid #9abca8;outline-offset:2px}.hint{font-size:12px;color:var(--muted);margin:10px 0 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}.panel h2{font-size:16px;margin:0 0 12px}.map-frame{border-radius:12px;overflow:hidden;background:#f3f5ef;border:1px solid var(--line)}#oldmap{width:100%;height: min(68vh,560px);min-height:360px;background:#eef1e9}.map-credit{font-size:10px;color:var(--muted);margin:8px 2px 0;line-height:1.6}.map-status{font-size:12px;color:var(--muted);margin:8px 0 0}.search{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:16px;margin-bottom:13px}.region{margin:16px 0 8px;font-size:14px;color:var(--green);font-weight:700}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.province{border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 8px;text-align:center;color:var(--ink);font-size:13px;cursor:pointer}.province.visited{background:#dcebe2;border-color:#9abca8;color:#24583e;font-weight:700}.province:focus-visible{outline:3px solid #9abca8;outline-offset:2px}.romaji{display:block;font-size:10px;color:var(--muted);margin-top:3px;font-style:italic}.hint{font-size:12px;color:var(--muted);margin:10px 0 0}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}
 </style>
 </head>
@@ -35,12 +35,83 @@ const groups=[
 ["西海道",["筑前","筑後","豊前","豊後","肥前","肥後","日向","大隅","薩摩","壱岐","対馬"]],
 ["特別な訪問地域",["琉球（沖縄）"]]
 ];
+const romanizations={
+  "山城": "Yamashiro",
+  "大和": "Yamato",
+  "河内": "Kawachi",
+  "和泉": "Izumi",
+  "摂津": "Settsu",
+  "伊賀": "Iga",
+  "伊勢": "Ise",
+  "志摩": "Shima",
+  "尾張": "Owari",
+  "三河": "Mikawa",
+  "遠江": "Tōtōmi",
+  "駿河": "Suruga",
+  "伊豆": "Izu",
+  "甲斐": "Kai",
+  "相模": "Sagami",
+  "武蔵": "Musashi",
+  "安房": "Awa",
+  "上総": "Kazusa",
+  "下総": "Shimōsa",
+  "常陸": "Hitachi",
+  "近江": "Ōmi",
+  "美濃": "Mino",
+  "飛騨": "Hida",
+  "信濃": "Shinano",
+  "上野": "Kōzuke",
+  "下野": "Shimotsuke",
+  "陸奥": "Mutsu",
+  "出羽": "Dewa",
+  "若狭": "Wakasa",
+  "越前": "Echizen",
+  "加賀": "Kaga",
+  "能登": "Noto",
+  "越中": "Etchū",
+  "越後": "Echigo",
+  "佐渡": "Sado",
+  "丹波": "Tanba",
+  "丹後": "Tango",
+  "但馬": "Tajima",
+  "因幡": "Inaba",
+  "伯耆": "Hōki",
+  "出雲": "Izumo",
+  "石見": "Iwami",
+  "隠岐": "Oki",
+  "播磨": "Harima",
+  "美作": "Mimasaka",
+  "備前": "Bizen",
+  "備中": "Bitchū",
+  "備後": "Bingo",
+  "安芸": "Aki",
+  "周防": "Suō",
+  "長門": "Nagato",
+  "紀伊": "Kii",
+  "淡路": "Awaji",
+  "阿波": "Awa",
+  "讃岐": "Sanuki",
+  "伊予": "Iyo",
+  "土佐": "Tosa",
+  "筑前": "Chikuzen",
+  "筑後": "Chikugo",
+  "豊前": "Buzen",
+  "豊後": "Bungo",
+  "肥前": "Hizen",
+  "肥後": "Higo",
+  "日向": "Hyūga",
+  "大隅": "Ōsumi",
+  "薩摩": "Satsuma",
+  "壱岐": "Iki",
+  "対馬": "Tsushima",
+  "琉球（沖縄）": "Ryūkyū (Okinawa)"
+};
 const key="kunimeguri-visited-v1";let visited=new Set(JSON.parse(localStorage.getItem(key)||"[]"));
 const root=document.getElementById("provinces"),search=document.getElementById("search");
 function toggleVisited(name){if(visited.has(name))visited.delete(name);else visited.add(name);localStorage.setItem(key,JSON.stringify([...visited]));render();if(window.oldMapLayer)window.oldMapLayer.setStyle(featureStyle);}
 function ryukyuStyle(){const done=visited.has("琉球（沖縄）");return {radius:8,color:"#477b65",weight:2,fillColor:done?"#6eaa86":"#e9e5d8",fillOpacity:1}}
 function featureStyle(feature){const name=feature.properties?.["国名"];const done=visited.has(name);return {color:"#718078",weight:1.15,opacity:.9,fillColor:done?"#6eaa86":"#e9e5d8",fillOpacity:done?.88:.78}}
-function render(){root.innerHTML="";const q=search.value.trim();for(const [region,names] of groups){const matches=names.filter(n=>n.includes(q));if(!matches.length)continue;const h=document.createElement("div");h.className="region";h.textContent=region;root.append(h);const grid=document.createElement("div");grid.className="grid";for(const name of matches){const b=document.createElement("button");b.className="province"+(visited.has(name)?" visited":"");b.textContent=(visited.has(name)?"✓ ":"")+name;b.setAttribute("aria-pressed",String(visited.has(name)));b.onclick=()=>toggleVisited(name);grid.append(b)}root.append(grid)}document.getElementById("count").textContent=visited.size}
+function render(){root.innerHTML="";const q=search.value.trim();for(const [region,names] of groups){const matches=names.filter(n=>n.includes(q));if(!matches.length)continue;const h=document.createElement("div");h.className="region";h.textContent=region;root.append(h);const grid=document.createElement("div");grid.className="grid";for(const name of matches){const b=document.createElement("button");b.className="province"+(visited.has(name)?" visited":"");b.append(document.createTextNode((visited.has(name)?"✓ ":"")+name));const reading=document.createElement("span");reading.className="romaji";reading.textContent=romanizations[name]||"";b.append(reading);b.setAttribute("aria-pressed",String(visited.has(name)));b.onclick=()=>toggleVisited(name);grid.append(b)}root.append(grid)}document.getElementById("count").textContent=visited.size}
 search.addEventListener("input",render);render();
 
 async function initOldMap(){
@@ -59,7 +130,7 @@ async function initOldMap(){
    onEachFeature:(feature,layer)=>{
     const name=feature.properties?.["国名"];
     if(name){
-     layer.bindTooltip(name,{sticky:true,direction:"auto"});
+     layer.bindPopup(`<strong>${name}</strong><br><span style="font-style:italic">${romanizations[name]||""}</span>`);
      layer.on("click",()=>toggleVisited(name));
     }
    }
