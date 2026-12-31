@@ -17,7 +17,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}
 <body>
 <header><h1>國めぐり</h1><p>日本の旧国をめぐり、旅の記録を残そう。</p></header>
 <main>
-<section class="summary"><div><strong id="count">0</strong><span> / 68か国 訪問済み</span></div><span>タップして訪問を記録</span></section>
+<section class="summary"><div><strong id="count">0</strong><span> / 68か国＋1地域 訪問済み</span></div><span>タップして訪問を記録</span></section>
 <section class="panel"><h2>日本地図</h2><div class="map-frame"><div id="oldmap" role="img" aria-label="旧国ごとの境界地図"></div></div><p id="map-status" class="map-status">旧国の地図を読み込んでいます…</p><p class="map-credit">地図データ：ArcGIS「old_boundary／令制国の地図」。旧国の境界データを利用しています。</p><p class="hint">地図上の国をタップすると訪問記録を切り替えられます。下の一覧とも連動します。</p></section>
 <section class="panel"><h2>旧国の訪問記録</h2><input id="search" class="search" type="search" placeholder="旧国名を検索…" aria-label="旧国名を検索"><div id="provinces"></div><p class="hint">訪問した国をタップすると色が変わります。記録はこの端末のブラウザに保存されます。</p></section>
 </main><footer>國めぐり · 訪問記録はこの端末内に保存</footer>
@@ -33,11 +33,12 @@ const groups=[
 ["山陽道",["播磨","美作","備前","備中","備後","安芸","周防","長門"]],
 ["南海道",["紀伊","淡路","阿波","讃岐","伊予","土佐"]],
 ["西海道",["筑前","筑後","豊前","豊後","肥前","肥後","日向","大隅","薩摩","壱岐","対馬"]],
-["その他",["琉球"]]
+["特別な訪問地域",["琉球（沖縄）"]]
 ];
 const key="kunimeguri-visited-v1";let visited=new Set(JSON.parse(localStorage.getItem(key)||"[]"));
 const root=document.getElementById("provinces"),search=document.getElementById("search");
-function toggleVisited(name){if(visited.has(name))visited.delete(name);else visited.add(name);localStorage.setItem(key,JSON.stringify([...visited]));render();if(window.oldMapLayer)window.oldMapLayer.setStyle(featureStyle)}
+function toggleVisited(name){if(visited.has(name))visited.delete(name);else visited.add(name);localStorage.setItem(key,JSON.stringify([...visited]));render();if(window.oldMapLayer)window.oldMapLayer.setStyle(featureStyle);if(window.ryukyuMarkers)window.ryukyuMarkers.eachLayer(layer=>layer.setStyle(ryukyuStyle()))}
+function ryukyuStyle(){const done=visited.has("琉球（沖縄）");return {radius:8,color:"#477b65",weight:2,fillColor:done?"#6eaa86":"#e9e5d8",fillOpacity:1}}
 function featureStyle(feature){const name=feature.properties?.["国名"];const done=visited.has(name);return {color:"#718078",weight:1.15,opacity:.9,fillColor:done?"#6eaa86":"#e9e5d8",fillOpacity:done?.88:.78}}
 function render(){root.innerHTML="";const q=search.value.trim();for(const [region,names] of groups){const matches=names.filter(n=>n.includes(q));if(!matches.length)continue;const h=document.createElement("div");h.className="region";h.textContent=region;root.append(h);const grid=document.createElement("div");grid.className="grid";for(const name of matches){const b=document.createElement("button");b.className="province"+(visited.has(name)?" visited":"");b.textContent=(visited.has(name)?"✓ ":"")+name;b.setAttribute("aria-pressed",String(visited.has(name)));b.onclick=()=>toggleVisited(name);grid.append(b)}root.append(grid)}document.getElementById("count").textContent=visited.size}
 search.addEventListener("input",render);render();
@@ -63,8 +64,21 @@ async function initOldMap(){
     }
    }
   }).addTo(map);
-  map.fitBounds(window.oldMapLayer.getBounds(),{padding:[12,12]});
-  status.textContent="地図をタップして訪問を記録できます。";
+  const ryukyuPlaces=[
+   {name:"沖縄本島",coords:[26.2124,127.6809]},
+   {name:"宮古島",coords:[24.8055,125.2811]},
+   {name:"石垣島",coords:[24.3448,124.1572]}
+  ];
+  window.ryukyuMarkers=L.featureGroup();
+  ryukyuPlaces.forEach(place=>{
+   const marker=L.circleMarker(place.coords,ryukyuStyle()).addTo(window.ryukyuMarkers);
+   marker.bindTooltip("琉球（沖縄）・"+place.name,{direction:"top"});
+   marker.on("click",()=>toggleVisited("琉球（沖縄）"));
+  });
+  window.ryukyuMarkers.addTo(map);
+  const allBounds=window.oldMapLayer.getBounds().extend(window.ryukyuMarkers.getBounds());
+  map.fitBounds(allBounds,{padding:[12,12]});
+  status.textContent="旧国の区画と琉球の島々をタップして訪問を記録できます。";
  }catch(error){
   status.textContent="地図データを読み込めませんでした。通信環境を確認するか、下の一覧から記録してください。";
   map.setView([36.2,138.2],4);
